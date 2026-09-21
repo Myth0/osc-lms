@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { logout } from '@/app/actions/auth'
 import { getProfile } from '@/lib/supabase/getProfile'
+import { submitAssignment } from '@/app/actions/assignments'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -47,7 +48,19 @@ export default async function DashboardPage() {
         .order('recorded_date', { ascending: false })
         .limit(5)
     : { data: [] }
+  const { data: assignments } = batchIds.length > 0
+    ? await supabase
+        .from('assignments')
+        .select('*, batches(batch_name)')
+        .in('batch_id', batchIds)
+        .order('deadline', { ascending: true })
+    : { data: [] }
 
+  const assignmentIds = assignments?.map((a) => a.id) ?? []
+  const { data: mySubmissions } = assignmentIds.length > 0
+    ? await supabase.from('submissions').select('*').in('assignment_id', assignmentIds).eq('student_id', user.id)
+    : { data: [] }
+  const submissionMap = new Map(mySubmissions?.map((s) => [s.assignment_id, s]))
   const { data: myCertificates } = await supabase
     .from('certificates')
     .select('*')
@@ -134,6 +147,57 @@ export default async function DashboardPage() {
             </p>
           </div>
         ))}
+      </div>
+            <h2 style={{ fontSize: 18, fontWeight: 700, margin: '40px 0 16px' }}>Assignments</h2>
+      <div style={{ display: 'grid', gap: 12, marginBottom: 24 }}>
+        {assignments?.map((a: any) => {
+          const mySub = submissionMap.get(a.id)
+          const isPastDeadline = new Date(a.deadline) < new Date()
+          return (
+            <div key={a.id} style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 20 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
+                <div>
+                  <p style={{ fontWeight: 700 }}>{a.title}</p>
+                  <p style={{ color: 'var(--osc-gray)', fontSize: 13, marginTop: 2 }}>
+                    {a.batches?.batch_name} &middot; Due {new Date(a.deadline).toLocaleString()} &middot; {a.max_marks} marks
+                  </p>
+                  <p style={{ fontSize: 13, marginTop: 8 }}>{a.instructions}</p>
+                  {a.resource_url && (
+                    <a href={a.resource_url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--osc-blue)', fontSize: 13 }}>
+                      View Resource
+                    </a>
+                  )}
+                </div>
+                {mySub?.marks != null && (
+                  <span style={{ fontSize: 12, fontWeight: 700, background: '#F0FDF4', color: '#16A34A', padding: '4px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>
+                    {mySub.marks}/{a.max_marks}
+                  </span>
+                )}
+              </div>
+
+              {mySub ? (
+                <div style={{ marginTop: 12, padding: 10, background: '#F8FAFC', borderRadius: 8, fontSize: 13 }}>
+                  Submitted: <a href={mySub.submission_url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--osc-blue)' }}>View your submission</a>
+                  {mySub.feedback && <p style={{ marginTop: 4, color: 'var(--osc-gray)' }}>Feedback: {mySub.feedback}</p>}
+                </div>
+              ) : (
+                <form action={submitAssignment.bind(null, a.id)} style={{ marginTop: 12, display: 'flex', gap: 8 }}>
+                  <input name="submission_url" placeholder="Paste your submission link (Drive, GitHub, etc.)" required
+                    style={{ flex: 1, padding: 8, border: '1px solid var(--osc-border)', borderRadius: 8, fontSize: 13 }} />
+                  <button type="submit" style={{ background: 'var(--osc-blue)', color: 'white', padding: '8px 16px', borderRadius: 8, fontWeight: 700, border: 'none', fontSize: 13 }}>
+                    Submit
+                  </button>
+                </form>
+              )}
+              {isPastDeadline && !mySub && (
+                <p style={{ color: '#DC2626', fontSize: 12, marginTop: 6 }}>Deadline has passed.</p>
+              )}
+            </div>
+          )
+        })}
+        {(!assignments || assignments.length === 0) && (
+          <p style={{ color: 'var(--osc-gray)', fontSize: 14 }}>No assignments posted yet.</p>
+        )}
       </div>
       {myCertificates && myCertificates.length > 0 && (
         <>

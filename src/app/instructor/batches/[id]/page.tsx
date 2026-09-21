@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { createLiveClass, deleteLiveClass } from '@/app/actions/liveClasses'
 import { createRecording, deleteRecording } from '@/app/actions/recordings'
+import { createAssignment, deleteAssignment, gradeSubmission } from '@/app/actions/assignments'
+import { createQuiz, deleteQuiz, addQuestion, deleteQuestion } from '@/app/actions/quizzes'
 import Link from 'next/link'
 
 export default async function InstructorBatchDetailPage({
@@ -33,6 +35,31 @@ export default async function InstructorBatchDetailPage({
 
   const createClassForThisBatch = createLiveClass.bind(null, id)
     const createRecordingForThisBatch = createRecording.bind(null, id)
+      const createAssignmentForThisBatch = createAssignment.bind(null, id)
+
+  const { data: assignments } = await supabase
+    .from('assignments')
+    .select('*')
+    .eq('batch_id', id)
+    .order('created_at', { ascending: false })
+
+  const assignmentIds = assignments?.map((a) => a.id) ?? []
+  const { data: allSubmissions } = assignmentIds.length > 0
+    ? await supabase.from('submissions').select('*').in('assignment_id', assignmentIds)
+    : { data: [] }
+    
+  const createQuizForThisBatch = createQuiz.bind(null, id)
+
+  const { data: quizzes } = await supabase
+    .from('quizzes')
+    .select('*')
+    .eq('batch_id', id)
+    .order('created_at', { ascending: false })
+
+  const quizIds = quizzes?.map((q) => q.id) ?? []
+  const { data: allQuestions } = quizIds.length > 0
+    ? await supabase.from('questions').select('*').in('quiz_id', quizIds)
+    : { data: [] }
 
   const { data: recordings } = await supabase
     .from('recordings')
@@ -126,6 +153,149 @@ export default async function InstructorBatchDetailPage({
         ))}
         {(!recordings || recordings.length === 0) && (
           <p style={{ color: 'var(--osc-gray)', fontSize: 14 }}>No recordings uploaded yet.</p>
+        )}
+      </div>
+            <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 24, marginBottom: 32 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Create Assignment</h2>
+        <form action={createAssignmentForThisBatch} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <input name="title" placeholder="Assignment Title" required style={inputStyle} />
+          <input name="resource_url" placeholder="Resource Link (optional)" style={inputStyle} />
+          <input name="deadline" type="datetime-local" required style={inputStyle} />
+          <input name="max_marks" type="number" placeholder="Max Marks" defaultValue={100} style={inputStyle} />
+          <textarea name="instructions" placeholder="Instructions" required style={{ ...inputStyle, gridColumn: '1 / -1', minHeight: 70 }} />
+          <button type="submit" style={{
+            gridColumn: '1 / -1', background: 'var(--osc-blue)', color: 'white', padding: 12, borderRadius: 8, fontWeight: 700, border: 'none',
+          }}>
+            Post Assignment
+          </button>
+        </form>
+      </div>
+
+      <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 24, marginBottom: 32 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Assignments &amp; Submissions</h2>
+        {assignments?.map((a) => {
+          const subs = allSubmissions?.filter((s) => s.assignment_id === a.id) ?? []
+          return (
+            <div key={a.id} style={{ padding: '14px 0', borderTop: '1px solid var(--osc-border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <p style={{ fontWeight: 700, fontSize: 14 }}>{a.title}</p>
+                  <p style={{ color: 'var(--osc-gray)', fontSize: 12 }}>
+                    Due {new Date(a.deadline).toLocaleString()} &middot; {a.max_marks} marks &middot; {subs.length} submission(s)
+                  </p>
+                </div>
+                <form action={deleteAssignment.bind(null, a.id, id)}>
+                  <button type="submit" style={{ color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12 }}>
+                    Delete
+                  </button>
+                </form>
+              </div>
+              {subs.length > 0 && (
+                <div style={{ marginTop: 10, paddingLeft: 12, borderLeft: '2px solid var(--osc-border)' }}>
+                  {subs.map((s) => (
+                    <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0' }}>
+                      <div style={{ fontSize: 13 }}>
+                        <a href={s.submission_url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--osc-blue)' }}>
+                          View Submission
+                        </a>
+                        {s.marks != null && <span style={{ marginLeft: 10, color: 'var(--osc-gray)' }}>Graded: {s.marks}/{a.max_marks}</span>}
+                      </div>
+                      {s.marks == null && (
+                        <form action={gradeSubmission.bind(null, s.id, id)} style={{ display: 'flex', gap: 6 }}>
+                          <input name="marks" type="number" placeholder="Marks" required style={{ ...inputStyle, width: 70, padding: 6 }} />
+                          <input name="feedback" placeholder="Feedback" style={{ ...inputStyle, width: 140, padding: 6 }} />
+                          <button type="submit" style={{ color: 'var(--osc-blue)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
+                            Grade
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })}
+        {(!assignments || assignments.length === 0) && (
+          <p style={{ color: 'var(--osc-gray)', fontSize: 14 }}>No assignments posted yet.</p>
+        )}
+      </div>
+            <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 24, marginBottom: 32 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Create Quiz</h2>
+        <form action={createQuizForThisBatch} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <input name="title" placeholder="Quiz Title" required style={inputStyle} />
+          <input name="time_limit_minutes" type="number" placeholder="Time Limit (minutes)" defaultValue={15} style={inputStyle} />
+          <input name="passing_percentage" type="number" placeholder="Passing %" defaultValue={50} style={inputStyle} />
+          <input name="max_attempts" type="number" placeholder="Max Attempts" defaultValue={1} style={inputStyle} />
+          <button type="submit" style={{
+            gridColumn: '1 / -1', background: 'var(--osc-blue)', color: 'white', padding: 12, borderRadius: 8, fontWeight: 700, border: 'none',
+          }}>
+            Create Quiz
+          </button>
+        </form>
+      </div>
+
+      <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 24, marginBottom: 32 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Quizzes</h2>
+        {quizzes?.map((q) => {
+          const addQuestionForThisQuiz = addQuestion.bind(null, q.id, id)
+          const qQuestions = allQuestions?.filter((qq) => qq.quiz_id === q.id) ?? []
+          return (
+            <div key={q.id} style={{ padding: '16px 0', borderTop: '1px solid var(--osc-border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <div>
+                  <p style={{ fontWeight: 700, fontSize: 14 }}>{q.title}</p>
+                  <p style={{ color: 'var(--osc-gray)', fontSize: 12 }}>
+                    {q.time_limit_minutes} min &middot; Pass at {q.passing_percentage}% &middot; {qQuestions.length} question(s)
+                  </p>
+                </div>
+                <form action={deleteQuiz.bind(null, q.id, id)}>
+                  <button type="submit" style={{ color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12 }}>
+                    Delete Quiz
+                  </button>
+                </form>
+              </div>
+
+              <div style={{ background: '#F8FAFC', borderRadius: 8, padding: 12, marginBottom: 10 }}>
+                <p style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>Add Question</p>
+                <form action={addQuestionForThisQuiz} style={{ display: 'grid', gap: 6 }}>
+                  <input name="question_text" placeholder="Question text" required style={{ ...inputStyle, padding: 8, fontSize: 13 }} />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                    <input name="option_a" placeholder="Option A" required style={{ ...inputStyle, padding: 8, fontSize: 13 }} />
+                    <input name="option_b" placeholder="Option B" required style={{ ...inputStyle, padding: 8, fontSize: 13 }} />
+                    <input name="option_c" placeholder="Option C (optional)" style={{ ...inputStyle, padding: 8, fontSize: 13 }} />
+                    <input name="option_d" placeholder="Option D (optional)" style={{ ...inputStyle, padding: 8, fontSize: 13 }} />
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <select name="correct_option" required style={{ ...inputStyle, padding: 8, fontSize: 13 }}>
+                      <option value="">Correct answer</option>
+                      <option value="a">A</option>
+                      <option value="b">B</option>
+                      <option value="c">C</option>
+                      <option value="d">D</option>
+                    </select>
+                    <button type="submit" style={{ color: 'var(--osc-blue)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
+                      Add
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              {qQuestions.map((qq) => (
+                <div key={qq.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: 13 }}>
+                  <span>{qq.question_text} <em style={{ color: 'var(--osc-gray)' }}>(ans: {qq.correct_option.toUpperCase()})</em></span>
+                  <form action={deleteQuestion.bind(null, qq.id, id)}>
+                    <button type="submit" style={{ color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12 }}>
+                      Remove
+                    </button>
+                  </form>
+                </div>
+              ))}
+            </div>
+          )
+        })}
+        {(!quizzes || quizzes.length === 0) && (
+          <p style={{ color: 'var(--osc-gray)', fontSize: 14 }}>No quizzes created yet.</p>
         )}
       </div>
       <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, overflow: 'hidden' }}>
