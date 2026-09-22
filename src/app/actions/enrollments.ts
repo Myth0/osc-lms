@@ -54,13 +54,17 @@ export async function submitPayment(formData: FormData) {
     return
   }
 
-  await supabase.from('payments').insert({
+    const { error } = await supabase.from('payments').insert({
     student_id: user.id,
     batch_id,
     amount,
     method,
     receipt_url,
   })
+
+  if (error) {
+    console.error('submitPayment insert error:', error.message)
+  }
 
   revalidatePath('/dashboard/enroll')
 }
