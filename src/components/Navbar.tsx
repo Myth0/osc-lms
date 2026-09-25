@@ -1,9 +1,11 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import NotificationBell from './NotificationBell'
+
 export default async function Navbar() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+
   return (
     <header style={{
       borderBottom: '1px solid var(--osc-border)',
@@ -25,14 +27,15 @@ export default async function Navbar() {
         </Link>
 
         <nav style={{ display: 'flex', gap: 28, alignItems: 'center' }}>
-          <Link href="/" style={{ color: 'var(--osc-text)', fontWeight: 500 }}>Home</Link>
-          <Link href="/courses" style={{ color: 'var(--osc-text)', fontWeight: 500 }}>Courses</Link>
-          <Link href="/workshops" style={{ color: 'var(--osc-text)', fontWeight: 500 }}>Workshops</Link>
-          <Link href="/verify" style={{ color: 'var(--osc-text)', fontWeight: 500 }}>Verify Certificate</Link>
-                              {user ? (
+          <Link href="/" className="nav-link" style={{ color: 'var(--osc-text)', fontWeight: 500 }}>Home</Link>
+          <Link href="/courses" className="nav-link" style={{ color: 'var(--osc-text)', fontWeight: 500 }}>Courses</Link>
+          <Link href="/workshops" className="nav-link" style={{ color: 'var(--osc-text)', fontWeight: 500 }}>Workshops</Link>
+          <Link href="/verify" className="nav-link" style={{ color: 'var(--osc-text)', fontWeight: 500 }}>Verify Certificate</Link>
+
+          {user ? (
             <>
               <NotificationBell />
-              <Link href="/dashboard" style={{ color: 'var(--osc-blue)', fontWeight: 600 }}>Dashboard</Link>
+              <Link href="/dashboard" className="nav-link" style={{ color: 'var(--osc-blue)', fontWeight: 600 }}>Dashboard</Link>
               <Link href="/dashboard/enroll" style={{
                 background: 'var(--osc-blue)',
                 color: 'white',
@@ -45,7 +48,7 @@ export default async function Navbar() {
             </>
           ) : (
             <>
-              <Link href="/login" style={{ color: 'var(--osc-blue)', fontWeight: 600 }}>Login</Link>
+              <Link href="/login" className="nav-link" style={{ color: 'var(--osc-blue)', fontWeight: 600 }}>Login</Link>
               <Link href="/register" style={{
                 background: 'var(--osc-blue)',
                 color: 'white',

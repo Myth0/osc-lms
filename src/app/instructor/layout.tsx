@@ -30,10 +30,9 @@ export default async function InstructorLayout({ children }: { children: React.R
           OSC Instructor
         </div>
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {navItems.map((item) => (
-            <Link key={item.href} href={item.href} style={{
+                    {navItems.map((item) => (
+            <Link key={item.href} href={item.href} className="nav-link-sidebar" style={{
               padding: '10px 12px',
-              borderRadius: 8,
               color: '#DBEAFE',
               fontWeight: 500,
               fontSize: 14,

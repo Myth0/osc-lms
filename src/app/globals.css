@@ -48,3 +48,44 @@ main {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* Shared nav-link hover style — used by navbar and both sidebars */
+.nav-link {
+  position: relative;
+  transition: color 200ms ease, background-color 200ms ease;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+
+.nav-link:hover {
+  color: var(--osc-blue) !important;
+  background-color: #EFF6FF;
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  background: var(--osc-blue);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms ease;
+}
+
+.nav-link:hover::after {
+  transform: scaleX(1);
+}
+
+/* Sidebar variant — light text on dark blue background (admin/instructor sidebars) */
+.nav-link-sidebar {
+  position: relative;
+  transition: color 200ms ease, background-color 200ms ease;
+  border-radius: 6px;
+}
+
+.nav-link-sidebar:hover {
+  color: white !important;
+  background-color: rgba(255, 255, 255, 0.12);
+}
