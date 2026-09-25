@@ -36,6 +36,38 @@ export default async function InstructorBatchDetailPage({
   const createClassForThisBatch = createLiveClass.bind(null, id)
     const createRecordingForThisBatch = createRecording.bind(null, id)
       const createAssignmentForThisBatch = createAssignment.bind(null, id)
+      
+  // Batch-wide progress: recordings watched, assignments submitted, quizzes attempted, per enrolled student
+  const { data: batchRecordings } = await supabase.from('recordings').select('id').eq('batch_id', id)
+  const { data: batchAssignmentsForProgress } = await supabase.from('assignments').select('id').eq('batch_id', id)
+  const { data: batchQuizzesForProgress } = await supabase.from('quizzes').select('id').eq('batch_id', id)
+
+  const recIds = batchRecordings?.map((r) => r.id) ?? []
+  const assignIds = batchAssignmentsForProgress?.map((a) => a.id) ?? []
+  const quizIdsForProgress = batchQuizzesForProgress?.map((q) => q.id) ?? []
+
+  const { data: allViewsForProgress } = recIds.length > 0
+    ? await supabase.from('recording_views').select('student_id, recording_id').in('recording_id', recIds)
+    : { data: [] }
+  const { data: allSubsForProgress } = assignIds.length > 0
+    ? await supabase.from('submissions').select('student_id, assignment_id').in('assignment_id', assignIds)
+    : { data: [] }
+  const { data: allAttemptsForProgress } = quizIdsForProgress.length > 0
+    ? await supabase.from('quiz_attempts').select('student_id, quiz_id').in('quiz_id', quizIdsForProgress)
+    : { data: [] }
+
+  function calcStudentProgress(studentId: string) {
+    const watched = allViewsForProgress?.filter((v) => v.student_id === studentId).length ?? 0
+    const submitted = allSubsForProgress?.filter((s) => s.student_id === studentId).length ?? 0
+    const attempted = allAttemptsForProgress?.filter((a) => a.student_id === studentId).length ?? 0
+
+    const parts: number[] = []
+    if (recIds.length > 0) parts.push((watched / recIds.length) * 100)
+    if (assignIds.length > 0) parts.push((submitted / assignIds.length) * 100)
+    if (quizIdsForProgress.length > 0) parts.push((attempted / quizIdsForProgress.length) * 100)
+
+    return parts.length > 0 ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : 0
+  }
 
   const { data: assignments } = await supabase
     .from('assignments')
@@ -301,17 +333,26 @@ export default async function InstructorBatchDetailPage({
       <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, overflow: 'hidden' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
           <thead>
-            <tr style={{ background: '#F1F5F9', textAlign: 'left' }}>
-              <th style={thStyle}>Student</th>
-            </tr>
-          </thead>
-          <tbody>
-            {enrollments?.map((e) => (
-              <tr key={e.id} style={{ borderTop: '1px solid var(--osc-border)' }}>
-                <td style={tdStyle}>{studentMap.get(e.student_id) || e.student_id}</td>
-              </tr>
-            ))}
-          </tbody>
+                    <tr style={{ background: '#F1F5F9', textAlign: 'left' }}>
+          <th style={thStyle}>Student</th>
+          <th style={thStyle}>Progress</th>
+        </tr>
+      </thead>
+      <tbody>
+        {enrollments?.map((e) => (
+          <tr key={e.id} style={{ borderTop: '1px solid var(--osc-border)' }}>
+            <td style={tdStyle}>{studentMap.get(e.student_id) || e.student_id}</td>
+            <td style={tdStyle}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ width: 80, background: 'var(--osc-border)', borderRadius: 999, height: 6, overflow: 'hidden' }}>
+                  <div style={{ width: `${calcStudentProgress(e.student_id)}%`, height: '100%', background: 'var(--osc-blue)' }} />
+                </div>
+                <span style={{ fontSize: 12, color: 'var(--osc-gray)' }}>{calcStudentProgress(e.student_id)}%</span>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
         </table>
         {(!enrollments || enrollments.length === 0) && (
           <p style={{ color: 'var(--osc-gray)', textAlign: 'center', padding: 24 }}>No students enrolled in this batch yet.</p>
