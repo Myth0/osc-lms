@@ -20,3 +20,31 @@ a {
   color: inherit;
   text-decoration: none;
 }
+/* Universal interactive feedback - works on both desktop hover and mobile tap */
+button, a {
+  transition: transform 0.1s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+button:active, a:active {
+  transform: scale(0.97);
+}
+
+button:hover, .clickable-card:hover {
+  opacity: 0.92;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Smooth page transitions */
+main {
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
