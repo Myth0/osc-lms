@@ -112,11 +112,11 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: '48px 24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
+    <div style={{ maxWidth: 900, margin: '0 auto', padding: '32px 16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 32 }}>
         <div>
-          <h1 style={{ fontSize: 26, fontWeight: 800 }}>Welcome back, {profile?.full_name || user.email}</h1>
-          <p style={{ color: 'var(--osc-gray)' }}>Here's what's happening in your courses.</p>
+          <h1 style={{ fontSize: 'clamp(20px, 5vw, 26px)', fontWeight: 800 }}>Welcome back, {profile?.full_name || user.email}</h1>
+          <p style={{ color: 'var(--osc-gray)' }}>Here&apos;s what&apos;s happening in your courses.</p>
         </div>
         <form action={logout}>
           <button type="submit" style={{ padding: '10px 18px', border: '1px solid var(--osc-border)', borderRadius: 8, background: 'white' }}>
@@ -128,19 +128,14 @@ export default async function DashboardPage() {
       <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Upcoming Live Classes</h2>
       <div style={{ display: 'grid', gap: 12, marginBottom: 40 }}>
         {liveClasses?.map((c: any) => (
-          <div key={c.id} style={{
-            background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12,
-            padding: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-          }}>
-            <div>
+          <div key={c.id} style={rowCardStyle}>
+            <div style={{ minWidth: 0 }}>
               <p style={{ fontWeight: 700 }}>{c.title}</p>
               <p style={{ color: 'var(--osc-gray)', fontSize: 13 }}>
                 {c.batches?.batch_name} &middot; {c.class_date} &middot; {c.start_time}
               </p>
             </div>
-            <a href={c.meet_url} target="_blank" rel="noopener noreferrer" style={{
-              background: 'var(--osc-blue)', color: 'white', padding: '10px 20px', borderRadius: 8, fontWeight: 700, fontSize: 14,
-            }}>
+            <a href={c.meet_url} target="_blank" rel="noopener noreferrer" style={primaryBtnStyle}>
               Join Google Meet
             </a>
           </div>
@@ -156,17 +151,14 @@ export default async function DashboardPage() {
           const watched = watchedIds.has(r.id)
           const markWatched = markRecordingWatched.bind(null, r.id)
           return (
-            <div key={r.id} style={{
-              background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12,
-              padding: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            }}>
-              <div>
+            <div key={r.id} style={rowCardStyle}>
+              <div style={{ minWidth: 0 }}>
                 <p style={{ fontWeight: 700 }}>{r.title}</p>
                 <p style={{ color: 'var(--osc-gray)', fontSize: 13 }}>
                   {r.batches?.batch_name} &middot; {r.recorded_date} &middot; {r.duration}
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
                 {watched ? (
                   <span style={{ color: '#16A34A', fontSize: 13, fontWeight: 600 }}>✓ Watched</span>
                 ) : (
@@ -222,7 +214,7 @@ export default async function DashboardPage() {
                   borderRadius: 999, transition: 'width 0.3s ease',
                 }} />
               </div>
-              <div style={{ display: 'flex', gap: 16, fontSize: 12, color: 'var(--osc-gray)' }}>
+              <div style={{ display: 'flex', gap: '4px 16px', flexWrap: 'wrap', fontSize: 12, color: 'var(--osc-gray)' }}>
                 <span>Recordings: {progress.recordings.done}/{progress.recordings.total}</span>
                 <span>Assignments: {progress.assignments.done}/{progress.assignments.total}</span>
                 <span>Quizzes: {progress.quizzes.done}/{progress.quizzes.total}</span>
@@ -235,7 +227,7 @@ export default async function DashboardPage() {
       {(!enrollments || enrollments.length === 0) && (
         <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 40, textAlign: 'center' }}>
           <p style={{ color: 'var(--osc-gray)' }}>
-            You're not enrolled in any batch yet. Browse our <a href="/courses" style={{ color: 'var(--osc-blue)', fontWeight: 600 }}>courses</a> to get started.
+            You&apos;re not enrolled in any batch yet. Browse our <a href="/courses" style={{ color: 'var(--osc-blue)', fontWeight: 600 }}>courses</a> to get started.
           </p>
         </div>
       )}
@@ -247,8 +239,8 @@ export default async function DashboardPage() {
           const isPastDeadline = new Date(a.deadline) < new Date()
           return (
             <div key={a.id} style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 20 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
-                <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', flexWrap: 'wrap', gap: 8 }}>
+                <div style={{ minWidth: 0 }}>
                   <p style={{ fontWeight: 700 }}>{a.title}</p>
                   <p style={{ color: 'var(--osc-gray)', fontSize: 13, marginTop: 2 }}>
                     {a.batches?.batch_name} &middot; Due {new Date(a.deadline).toLocaleString()} &middot; {a.max_marks} marks
@@ -273,9 +265,9 @@ export default async function DashboardPage() {
                   {mySub.feedback && <p style={{ marginTop: 4, color: 'var(--osc-gray)' }}>Feedback: {mySub.feedback}</p>}
                 </div>
               ) : (
-                <form action={submitAssignment.bind(null, a.id)} style={{ marginTop: 12, display: 'flex', gap: 8 }}>
+                <form action={submitAssignment.bind(null, a.id)} style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <input name="submission_url" placeholder="Paste your submission link (Drive, GitHub, etc.)" required
-                    style={{ flex: 1, padding: 8, border: '1px solid var(--osc-border)', borderRadius: 8, fontSize: 13 }} />
+                    style={{ flex: '1 1 200px', minWidth: 0, padding: 8, border: '1px solid var(--osc-border)', borderRadius: 8, fontSize: 13 }} />
                   <button type="submit" style={{ background: 'var(--osc-blue)', color: 'white', padding: '8px 16px', borderRadius: 8, fontWeight: 700, border: 'none', fontSize: 13 }}>
                     Submit
                   </button>
@@ -297,15 +289,12 @@ export default async function DashboardPage() {
         {quizzes?.map((q: any) => {
           const attempts = myAttempts?.filter((a) => a.quiz_id === q.id) ?? []
           const attemptsUsed = attempts.length
-          const bestAttempt = attempts.sort((a, b) => b.score - a.score)[0]
+          const bestAttempt = [...attempts].sort((a, b) => b.score - a.score)[0]
           const canAttempt = attemptsUsed < q.max_attempts
 
           return (
-            <div key={q.id} style={{
-              background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12,
-              padding: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            }}>
-              <div>
+            <div key={q.id} style={rowCardStyle}>
+              <div style={{ minWidth: 0 }}>
                 <p style={{ fontWeight: 700 }}>{q.title}</p>
                 <p style={{ color: 'var(--osc-gray)', fontSize: 13 }}>
                   {q.batches?.batch_name} &middot; {q.time_limit_minutes} min &middot; Pass at {q.passing_percentage}% &middot; Attempts: {attemptsUsed}/{q.max_attempts}
@@ -317,9 +306,7 @@ export default async function DashboardPage() {
                 )}
               </div>
               {canAttempt ? (
-                <Link href={`/dashboard/quiz/${q.id}`} style={{
-                  background: 'var(--osc-blue)', color: 'white', padding: '10px 20px', borderRadius: 8, fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap',
-                }}>
+                <Link href={`/dashboard/quiz/${q.id}`} style={primaryBtnStyle}>
                   {attemptsUsed > 0 ? 'Retake Quiz' : 'Start Quiz'}
                 </Link>
               ) : (
@@ -338,13 +325,10 @@ export default async function DashboardPage() {
           <h2 style={{ fontSize: 18, fontWeight: 700, margin: '40px 0 16px' }}>My Certificates</h2>
           <div style={{ display: 'grid', gap: 12, marginBottom: 24 }}>
             {myCertificates.map((c) => (
-              <div key={c.id} style={{
-                background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12,
-                padding: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-              }}>
-                <div>
+              <div key={c.id} style={rowCardStyle}>
+                <div style={{ minWidth: 0 }}>
                   <p style={{ fontWeight: 700 }}>{c.course_title}</p>
-                  <p style={{ color: 'var(--osc-gray)', fontSize: 13 }}>Certificate ID: {c.certificate_code}</p>
+                  <p style={{ color: 'var(--osc-gray)', fontSize: 13, wordBreak: 'break-all' }}>Certificate ID: {c.certificate_code}</p>
                 </div>
                 <a href="/verify" style={{ color: 'var(--osc-blue)', fontWeight: 700, fontSize: 14 }}>View</a>
               </div>
@@ -354,4 +338,26 @@ export default async function DashboardPage() {
       )}
     </div>
   )
+}
+
+const rowCardStyle = {
+  background: 'white',
+  border: '1px solid var(--osc-border)',
+  borderRadius: 12,
+  padding: 20,
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  flexWrap: 'wrap' as const,
+  gap: 12,
+}
+
+const primaryBtnStyle = {
+  background: 'var(--osc-blue)',
+  color: 'white',
+  padding: '10px 20px',
+  borderRadius: 8,
+  fontWeight: 700,
+  fontSize: 14,
+  whiteSpace: 'nowrap' as const,
 }

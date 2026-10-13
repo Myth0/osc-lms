@@ -8,13 +8,13 @@ export default async function WorkshopsPage() {
     .order('workshop_date', { ascending: true })
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto', padding: '56px 24px' }}>
-      <h1 style={{ fontSize: 32, fontWeight: 800, marginBottom: 8 }}>Workshops</h1>
+    <div style={{ maxWidth: 1100, margin: '0 auto', padding: '40px 16px' }}>
+      <h1 style={{ fontSize: 'clamp(24px, 6vw, 32px)', fontWeight: 800, marginBottom: 8 }}>Workshops</h1>
       <p style={{ color: 'var(--osc-gray)', marginBottom: 40 }}>
         Short, focused sessions — some free, some paid.
       </p>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 24 }}>
         {workshops?.map((w) => (
           <div key={w.id} style={{
             background: 'white',
@@ -36,8 +36,10 @@ export default async function WorkshopsPage() {
             <p style={{ color: 'var(--osc-gray)', fontSize: 14, marginBottom: 16, lineHeight: 1.5 }}>
               {w.description}
             </p>
-            <div style={{ fontSize: 13, color: 'var(--osc-gray)', marginBottom: 16 }}>
-              📅 {w.workshop_date} &nbsp; 🕒 {w.workshop_time} &nbsp; 👤 {w.instructor}
+            <div style={{ fontSize: 13, color: 'var(--osc-gray)', marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: '4px 14px' }}>
+              <span>📅 {w.workshop_date}</span>
+              <span>🕒 {w.workshop_time}</span>
+              <span>👤 {w.instructor}</span>
             </div>
             <button style={{
               width: '100%',

@@ -197,3 +197,8 @@ html, body {
     padding: 40px 16px !important;
   }
 }
+/* Form controls never overflow their container and use the site font */
+input, select, textarea, button {
+  max-width: 100%;
+  font-family: inherit;
+}

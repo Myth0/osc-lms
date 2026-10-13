@@ -50,6 +50,7 @@ export default function NotificationBell() {
           setOpen(!open)
           if (!open && unreadCount > 0) markAllRead()
         }}
+        aria-label="Notifications"
         style={{ background: 'none', border: 'none', cursor: 'pointer', position: 'relative', fontSize: 20 }}
       >
         🔔
@@ -65,7 +66,7 @@ export default function NotificationBell() {
 
       {open && (
         <div style={{
-          position: 'absolute', right: 0, top: 36, width: 320, background: 'white',
+          position: 'absolute', right: 0, top: 36, width: 'min(320px, 85vw)', background: 'white',
           border: '1px solid var(--osc-border)', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
           zIndex: 100, maxHeight: 400, overflowY: 'auto',
         }}>

@@ -10,23 +10,26 @@ export default async function CoursesPage() {
     .order('created_at', { ascending: false })
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto', padding: '56px 24px' }}>
-      <h1 style={{ fontSize: 32, fontWeight: 800, marginBottom: 8 }}>Our Courses</h1>
+    <div style={{ maxWidth: 1100, margin: '0 auto', padding: '40px 16px' }}>
+      <h1 style={{ fontSize: 'clamp(24px, 6vw, 32px)', fontWeight: 800, marginBottom: 8 }}>Our Courses</h1>
       <p style={{ color: 'var(--osc-gray)', marginBottom: 40 }}>
         Live, instructor-led courses designed to build real, job-ready skills.
       </p>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 24 }}>
         {courses?.map((course) => (
           <Link
             key={course.id}
             href={`/courses/${course.slug}`}
+            className="course-card"
             style={{
               background: 'white',
               border: '1px solid var(--osc-border)',
               borderRadius: 12,
               overflow: 'hidden',
               display: 'block',
+              transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+              cursor: 'pointer',
             }}
           >
             <div style={{
@@ -38,6 +41,8 @@ export default async function CoursesPage() {
               color: 'white',
               fontWeight: 700,
               fontSize: 18,
+              padding: 12,
+              textAlign: 'center',
             }}>
               {course.title}
             </div>

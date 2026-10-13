@@ -8,20 +8,25 @@ export default async function EnrollPage() {
   if (!user) redirect('/login')
 
   const { data: settings } = await supabase.from('payment_settings').select('*').limit(1).single()
-    const { data: batches } = await supabase.from('batches').select('*, courses(title, fee)').eq('status', 'active')
+  const { data: batches } = await supabase.from('batches').select('*, courses(title, fee)').eq('status', 'active')
 
   const { data: myEnrollments } = await supabase.from('enrollments').select('batch_id').eq('student_id', user.id)
   const enrolledBatchIds = new Set(myEnrollments?.map((e) => e.batch_id))
   const availableBatches = batches?.filter((b) => !enrolledBatchIds.has(b.id))
-  const { data: myPayments } = await supabase.from('payments').select('*, batches(batch_name)').eq('student_id', user.id).order('submitted_at', { ascending: false })
+
+  const { data: myPayments } = await supabase
+    .from('payments')
+    .select('*, batches(batch_name)')
+    .eq('student_id', user.id)
+    .order('submitted_at', { ascending: false })
 
   return (
-    <div style={{ maxWidth: 700, margin: '0 auto', padding: '48px 24px' }}>
-      <h1 style={{ fontSize: 26, fontWeight: 800, marginBottom: 24 }}>Enroll in a Batch</h1>
+    <div style={{ maxWidth: 700, margin: '0 auto', padding: '32px 16px' }}>
+      <h1 style={{ fontSize: 'clamp(20px, 5vw, 26px)', fontWeight: 800, marginBottom: 24 }}>Enroll in a Batch</h1>
 
       <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 12, padding: 20, marginBottom: 32 }}>
         <h2 style={{ fontSize: 15, fontWeight: 700, marginBottom: 12 }}>Payment Details</h2>
-        <div style={{ fontSize: 14, lineHeight: 1.8 }}>
+        <div style={{ fontSize: 14, lineHeight: 1.8, wordBreak: 'break-word' }}>
           <div>📱 JazzCash: <strong>{settings?.jazzcash_number}</strong></div>
           <div>📱 EasyPaisa: <strong>{settings?.easypaisa_number}</strong></div>
           <div>🏦 Bank: <strong>{settings?.bank_name}</strong> — {settings?.bank_account_title} — {settings?.bank_account_number}</div>
@@ -36,7 +41,7 @@ export default async function EnrollPage() {
         <form action={submitPayment} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <select name="batch_id" required style={inputStyle}>
             <option value="">Select Batch</option>
-                        {availableBatches?.map((b: any) => (
+            {availableBatches?.map((b: any) => (
               <option key={b.id} value={b.id}>{b.courses?.title} — {b.batch_name} (Rs. {b.courses?.fee})</option>
             ))}
           </select>
@@ -59,13 +64,16 @@ export default async function EnrollPage() {
       <h2 style={{ fontSize: 15, fontWeight: 700, marginBottom: 12 }}>My Payment History</h2>
       <div style={{ display: 'grid', gap: 10 }}>
         {myPayments?.map((p: any) => (
-          <div key={p.id} style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 10, padding: 16, display: 'flex', justifyContent: 'space-between' }}>
+          <div key={p.id} style={{
+            background: 'white', border: '1px solid var(--osc-border)', borderRadius: 10, padding: 16,
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8,
+          }}>
             <div>
               <p style={{ fontWeight: 600, fontSize: 14 }}>{p.batches?.batch_name} &middot; Rs. {p.amount}</p>
               <p style={{ color: 'var(--osc-gray)', fontSize: 13 }}>{p.method} &middot; {new Date(p.submitted_at).toLocaleDateString()}</p>
             </div>
             <span style={{
-              alignSelf: 'center', fontSize: 12, fontWeight: 700, padding: '4px 12px', borderRadius: 999,
+              fontSize: 12, fontWeight: 700, padding: '4px 12px', borderRadius: 999,
               background: p.status === 'verified' ? '#F0FDF4' : p.status === 'rejected' ? '#FEF2F2' : '#FFFBEB',
               color: p.status === 'verified' ? '#16A34A' : p.status === 'rejected' ? '#DC2626' : '#D97706',
             }}>
