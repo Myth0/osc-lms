@@ -18,16 +18,18 @@ export default async function InstructorLayout({ children }: { children: React.R
   ]
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh' }}>
-      <aside style={{
+        <div className="app-shell" style={{ display: 'flex', minHeight: '100vh' }}>
+      <aside className="app-sidebar" style={{
         width: 240,
         background: 'var(--osc-blue-dark)',
         color: 'white',
         padding: '24px 16px',
         flexShrink: 0,
+        display: 'flex',
+        flexDirection: 'column',
       }}>
-        <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 32, paddingLeft: 8 }}>
-          OSC Instructor
+        <div className="sidebar-title" style={{ fontSize: 18, fontWeight: 800, marginBottom: 32, paddingLeft: 8 }}>
+          OSC instructor
         </div>
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {navItems.map((item) => (
@@ -41,13 +43,13 @@ export default async function InstructorLayout({ children }: { children: React.R
             </Link>
           ))}
         </nav>
-        <form action={logout} style={{ marginTop: 32, paddingLeft: 8 }}>
+                <form action={logout} className="sidebar-logout" style={{ marginTop: 32, paddingLeft: 8 }}>
           <button type="submit" style={{ background: 'none', border: 'none', color: '#DBEAFE', cursor: 'pointer', fontSize: 14 }}>
             Logout
           </button>
         </form>
       </aside>
-      <main style={{ flex: 1, background: 'var(--osc-bg)', padding: 32 }}>
+      <main style={{ flex: 1, background: 'var(--osc-bg)', padding: 'clamp(16px, 5vw, 32px)', minWidth: 0 }}>
         {children}
       </main>
     </div>

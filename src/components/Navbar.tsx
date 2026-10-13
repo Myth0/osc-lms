@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import NotificationBell from './NotificationBell'
+import MobileNavToggle from './MobileNavToggle'
 
 export default async function Navbar() {
   const supabase = await createClient()
@@ -26,7 +27,7 @@ export default async function Navbar() {
           OSC <span style={{ color: 'var(--osc-text)', fontWeight: 400, fontSize: 14 }}>Online Skill Center</span>
         </Link>
 
-        <nav style={{ display: 'flex', gap: 28, alignItems: 'center' }}>
+        <MobileNavToggle>
           <Link href="/" className="nav-link" style={{ color: 'var(--osc-text)', fontWeight: 500 }}>Home</Link>
           <Link href="/courses" className="nav-link" style={{ color: 'var(--osc-text)', fontWeight: 500 }}>Courses</Link>
           <Link href="/workshops" className="nav-link" style={{ color: 'var(--osc-text)', fontWeight: 500 }}>Workshops</Link>
@@ -34,7 +35,6 @@ export default async function Navbar() {
 
           {user ? (
             <>
-              <NotificationBell />
               <Link href="/dashboard" className="nav-link" style={{ color: 'var(--osc-blue)', fontWeight: 600 }}>Dashboard</Link>
               <Link href="/dashboard/enroll" style={{
                 background: 'var(--osc-blue)',
@@ -42,6 +42,7 @@ export default async function Navbar() {
                 padding: '10px 20px',
                 borderRadius: 8,
                 fontWeight: 600,
+                display: 'inline-block',
               }}>
                 Enroll Now
               </Link>
@@ -55,12 +56,19 @@ export default async function Navbar() {
                 padding: '10px 20px',
                 borderRadius: 8,
                 fontWeight: 600,
+                display: 'inline-block',
               }}>
                 Enroll Now
               </Link>
             </>
           )}
-        </nav>
+        </MobileNavToggle>
+
+        {user && (
+          <div style={{ marginLeft: 12 }}>
+            <NotificationBell />
+          </div>
+        )}
       </div>
     </header>
   )

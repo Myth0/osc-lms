@@ -17,7 +17,7 @@ export default async function AdminBatchesPage() {
 
       <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 24, marginBottom: 32 }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Create New Batch</h2>
-        <form action={createBatch} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <form action={createBatch} className="responsive-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <select name="course_id" required style={inputStyle}>
             <option value="">Select Course</option>
             {courses?.map((c) => (
@@ -39,40 +39,42 @@ export default async function AdminBatchesPage() {
       </div>
 
       <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-          <thead>
-            <tr style={{ background: '#F1F5F9', textAlign: 'left' }}>
-              <th style={thStyle}>Course</th>
-              <th style={thStyle}>Batch</th>
-              <th style={thStyle}>Instructor</th>
-              <th style={thStyle}>Schedule</th>
-              <th style={thStyle}>Status</th>
-              <th style={thStyle}></th>
-            </tr>
-          </thead>
-          <tbody>
-            {batches?.map((b: any) => (
-              <tr key={b.id} style={{ borderTop: '1px solid var(--osc-border)' }}>
-                <td style={tdStyle}>{b.courses?.title}</td>
-                <td style={tdStyle}>
-  <a href={`/admin/batches/${b.id}`} style={{ color: 'var(--osc-blue)', fontWeight: 600 }}>
-    {b.batch_name}
-  </a>
-</td>
-                <td style={tdStyle}>{b.instructor}</td>
-                <td style={tdStyle}>{b.schedule}</td>
-                <td style={tdStyle}>{b.status}</td>
-                <td style={tdStyle}>
-                  <form action={deleteBatch.bind(null, b.id)}>
-                    <button type="submit" style={{ color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13 }}>
-                      Delete
-                    </button>
-                  </form>
-                </td>
+        <div className="table-scroll">
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, minWidth: 600 }}>
+            <thead>
+              <tr style={{ background: '#F1F5F9', textAlign: 'left' }}>
+                <th style={thStyle}>Course</th>
+                <th style={thStyle}>Batch</th>
+                <th style={thStyle}>Instructor</th>
+                <th style={thStyle}>Schedule</th>
+                <th style={thStyle}>Status</th>
+                <th style={thStyle}></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {batches?.map((b: any) => (
+                <tr key={b.id} style={{ borderTop: '1px solid var(--osc-border)' }}>
+                  <td style={tdStyle}>{b.courses?.title}</td>
+                  <td style={tdStyle}>
+                    <a href={`/admin/batches/${b.id}`} style={{ color: 'var(--osc-blue)', fontWeight: 600 }}>
+                      {b.batch_name}
+                    </a>
+                  </td>
+                  <td style={tdStyle}>{b.instructor}</td>
+                  <td style={tdStyle}>{b.schedule}</td>
+                  <td style={tdStyle}>{b.status}</td>
+                  <td style={tdStyle}>
+                    <form action={deleteBatch.bind(null, b.id)}>
+                      <button type="submit" style={{ color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13 }}>
+                        Delete
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   )

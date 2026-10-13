@@ -22,9 +22,14 @@ export default async function BatchDetailPage({
     .from('enrollments')
     .select('id, student_id')
     .eq('batch_id', id)
-  const { data: instructors } = await supabase.from('profiles').select('id, full_name').eq('role', 'instructor')
-  
-  // Suggestion logic: has this student paid (verified) for this batch, and has the batch's end date passed?
+
+  const { data: instructors } = await supabase
+    .from('profiles')
+    .select('id, full_name')
+    .eq('role', 'instructor')
+  const assignInstructor = assignInstructorToBatch.bind(null, id)
+
+  // Certificate suggestion logic: student has a verified payment AND the batch end date has passed
   const { data: verifiedPayments } = await supabase
     .from('payments')
     .select('student_id')
@@ -33,15 +38,17 @@ export default async function BatchDetailPage({
   const paidStudentIds = new Set(verifiedPayments?.map((p) => p.student_id))
   const batchEnded = batch?.end_date ? new Date(batch.end_date) < new Date() : false
 
-  const { data: existingCerts } = await supabase.from('certificates').select('*').eq('batch_id', id)
+  const { data: existingCerts } = await supabase
+    .from('certificates')
+    .select('*')
+    .eq('batch_id', id)
   const certifiedStudentIds = new Set(existingCerts?.map((c) => c.student_id))
-  const assignInstructor = assignInstructorToBatch.bind(null, id)
+
   const { data: allStudents } = await supabase
     .from('profiles')
     .select('id, full_name')
     .eq('role', 'student')
 
-  // Match enrollments to student names manually (safer than relying on an auto-join)
   const studentMap = new Map(allStudents?.map((s) => [s.id, s.full_name]))
   const enrolledWithNames = enrollments?.map((e) => ({
     ...e,
@@ -58,13 +65,15 @@ export default async function BatchDetailPage({
         {batch?.courses?.title} — {batch?.batch_name}
       </h1>
       <p style={{ color: 'var(--osc-gray)', marginBottom: 24 }}>{batch?.instructor} &middot; {batch?.schedule}</p>
+
+      {/* Assign Instructor */}
       <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 24, marginBottom: 32 }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Assign Instructor</h2>
         <p style={{ color: 'var(--osc-gray)', fontSize: 13, marginBottom: 12 }}>
           Currently assigned: <strong>{batch?.instructor || 'None'}</strong>
         </p>
-        <form action={assignInstructor} style={{ display: 'flex', gap: 12 }}>
-          <select name="instructor_id" required style={{ flex: 1, padding: 10, border: '1px solid var(--osc-border)', borderRadius: 8 }}>
+        <form action={assignInstructor} style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          <select name="instructor_id" required style={{ ...inputStyle, flex: 1, minWidth: 180 }}>
             <option value="">Select an instructor</option>
             {instructors?.map((i) => (
               <option key={i.id} value={i.id}>{i.full_name || i.id}</option>
@@ -77,11 +86,13 @@ export default async function BatchDetailPage({
           </button>
         </form>
       </div>
+
+      {/* Enroll a Student */}
       <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 24, marginBottom: 32 }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Enroll a Student</h2>
-        <form action={enrollStudent} style={{ display: 'flex', gap: 12 }}>
+        <form action={enrollStudent} style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <input type="hidden" name="batch_id" value={id} />
-          <select name="student_id" required style={{ flex: 1, padding: 10, border: '1px solid var(--osc-border)', borderRadius: 8 }}>
+          <select name="student_id" required style={{ ...inputStyle, flex: 1, minWidth: 180 }}>
             <option value="">Select a student</option>
             {availableStudents?.map((s) => (
               <option key={s.id} value={s.id}>{s.full_name || s.id}</option>
@@ -94,10 +105,12 @@ export default async function BatchDetailPage({
           </button>
         </form>
       </div>
+
+      {/* Certificates */}
       <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 24, marginBottom: 32 }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>Certificates</h2>
         <p style={{ color: 'var(--osc-gray)', fontSize: 13, marginBottom: 16 }}>
-          Suggested = paid &amp; batch end date has passed. You approve every certificate before it's issued.
+          Suggested = paid &amp; batch end date has passed. You approve every certificate before it&apos;s issued.
         </p>
         {enrolledWithNames?.map((e) => {
           const isPaid = paidStudentIds.has(e.student_id)
@@ -105,7 +118,10 @@ export default async function BatchDetailPage({
           const suggested = isPaid && batchEnded && !isCertified
 
           return (
-            <div key={e.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid var(--osc-border)' }}>
+            <div key={e.id} style={{
+              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              flexWrap: 'wrap', gap: 8, padding: '10px 0', borderTop: '1px solid var(--osc-border)',
+            }}>
               <div>
                 <span style={{ fontSize: 14 }}>{e.full_name}</span>
                 {suggested && (
@@ -134,10 +150,14 @@ export default async function BatchDetailPage({
         )}
       </div>
 
+      {/* Issued Certificates */}
       <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 24, marginBottom: 32 }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Issued Certificates</h2>
         {existingCerts?.map((c) => (
-          <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid var(--osc-border)' }}>
+          <div key={c.id} style={{
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            flexWrap: 'wrap', gap: 8, padding: '10px 0', borderTop: '1px solid var(--osc-border)',
+          }}>
             <div>
               <p style={{ fontWeight: 600, fontSize: 14 }}>{c.student_name} — {c.certificate_code}</p>
               <p style={{ color: 'var(--osc-gray)', fontSize: 13 }}>Issued {c.issue_date} &middot; {c.status.toUpperCase()}</p>
@@ -155,29 +175,33 @@ export default async function BatchDetailPage({
           <p style={{ color: 'var(--osc-gray)', fontSize: 14 }}>No certificates issued yet.</p>
         )}
       </div>
+
+      {/* Enrolled students */}
       <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-          <thead>
-            <tr style={{ background: '#F1F5F9', textAlign: 'left' }}>
-              <th style={thStyle}>Student</th>
-              <th style={thStyle}></th>
-            </tr>
-          </thead>
-          <tbody>
-            {enrolledWithNames?.map((e) => (
-              <tr key={e.id} style={{ borderTop: '1px solid var(--osc-border)' }}>
-                <td style={tdStyle}>{e.full_name}</td>
-                <td style={tdStyle}>
-                  <form action={unenrollStudent.bind(null, e.id, id)}>
-                    <button type="submit" style={{ color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13 }}>
-                      Remove
-                    </button>
-                  </form>
-                </td>
+        <div className="table-scroll">
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, minWidth: 300 }}>
+            <thead>
+              <tr style={{ background: '#F1F5F9', textAlign: 'left' }}>
+                <th style={thStyle}>Student</th>
+                <th style={thStyle}></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {enrolledWithNames?.map((e) => (
+                <tr key={e.id} style={{ borderTop: '1px solid var(--osc-border)' }}>
+                  <td style={tdStyle}>{e.full_name}</td>
+                  <td style={tdStyle}>
+                    <form action={unenrollStudent.bind(null, e.id, id)}>
+                      <button type="submit" style={{ color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13 }}>
+                        Remove
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {(!enrolledWithNames || enrolledWithNames.length === 0) && (
           <p style={{ color: 'var(--osc-gray)', textAlign: 'center', padding: 24 }}>No students enrolled in this batch yet.</p>
         )}
@@ -186,5 +210,6 @@ export default async function BatchDetailPage({
   )
 }
 
+const inputStyle = { padding: 10, border: '1px solid var(--osc-border)', borderRadius: 8, fontSize: 14, boxSizing: 'border-box' as const }
 const thStyle = { padding: '12px 16px', fontWeight: 600, color: 'var(--osc-gray)', fontSize: 12, textTransform: 'uppercase' as const }
 const tdStyle = { padding: '12px 16px' }

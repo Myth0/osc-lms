@@ -27,8 +27,9 @@ export default async function AdminCoursesPage() {
         </form>
       </div>
 
-      <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+            <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, overflow: 'hidden' }}>
+        <div className="table-scroll">
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, minWidth: 500 }}>
           <thead>
             <tr style={{ background: '#F1F5F9', textAlign: 'left' }}>
               <th style={thStyle}>Title</th>

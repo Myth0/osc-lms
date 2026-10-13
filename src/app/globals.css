@@ -89,3 +89,111 @@ main {
   color: white !important;
   background-color: rgba(255, 255, 255, 0.12);
 }
+/* ===== Mobile responsiveness ===== */
+
+/* Prevent any element from causing horizontal scroll on the whole page */
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+/* Tables: wrap them in .table-scroll so wide tables scroll horizontally on small screens instead of breaking layout */
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Mobile nav menu (hidden by default, shown via JS toggle on small screens) */
+.mobile-nav-toggle {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+}
+
+.mobile-nav-links {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+}
+
+@media (max-width: 860px) {
+  .mobile-nav-toggle {
+    display: flex;
+    align-items: center;
+  }
+
+  .mobile-nav-links {
+    display: none;
+    position: fixed;
+    top: 65px;
+    left: 0;
+    right: 0;
+    background: white;
+    border-bottom: 1px solid var(--osc-border);
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px 24px;
+    gap: 4px;
+    box-shadow: 0 8px 16px rgba(0,0,0,0.06);
+    z-index: 100;
+  }
+
+  .mobile-nav-links.open {
+    display: flex;
+  }
+
+  .mobile-nav-links a {
+    padding: 12px 8px;
+    width: 100%;
+  }
+}
+
+/* Admin / Instructor layout: sidebar becomes a top bar that wraps on mobile */
+@media (max-width: 780px) {
+  .app-shell {
+    flex-direction: column !important;
+  }
+
+  .app-sidebar {
+    width: 100% !important;
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    padding: 12px 16px !important;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .app-sidebar nav {
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    gap: 4px !important;
+  }
+
+  .app-sidebar .sidebar-title {
+    width: 100%;
+    margin-bottom: 8px !important;
+  }
+
+  .app-sidebar .sidebar-logout {
+    margin-top: 8px !important;
+    margin-left: auto;
+  }
+}
+
+/* Two-column layouts collapse to one column on mobile */
+@media (max-width: 700px) {
+  .responsive-2col {
+    grid-template-columns: 1fr !important;
+  }
+
+  .responsive-hero-title {
+    font-size: 30px !important;
+  }
+
+  .responsive-section-padding {
+    padding: 40px 16px !important;
+  }
+}
