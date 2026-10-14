@@ -11,7 +11,7 @@ export default async function AdminCoursesPage() {
 
       <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 24, marginBottom: 32 }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Add New Course</h2>
-        <form action={createCourse} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <form action={createCourse} className="responsive-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <input name="title" placeholder="Course Title" required style={inputStyle} />
           <input name="instructor" placeholder="Instructor" required style={inputStyle} />
           <input name="skill_level" placeholder="Skill Level (e.g. Beginner)" required style={inputStyle} />
@@ -27,36 +27,37 @@ export default async function AdminCoursesPage() {
         </form>
       </div>
 
-            <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, overflow: 'hidden' }}>
+      <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, overflow: 'hidden' }}>
         <div className="table-scroll">
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, minWidth: 500 }}>
-          <thead>
-            <tr style={{ background: '#F1F5F9', textAlign: 'left' }}>
-              <th style={thStyle}>Title</th>
-              <th style={thStyle}>Instructor</th>
-              <th style={thStyle}>Fee</th>
-              <th style={thStyle}>Status</th>
-              <th style={thStyle}></th>
-            </tr>
-          </thead>
-          <tbody>
-            {courses?.map((c) => (
-              <tr key={c.id} style={{ borderTop: '1px solid var(--osc-border)' }}>
-                <td style={tdStyle}>{c.title}</td>
-                <td style={tdStyle}>{c.instructor}</td>
-                <td style={tdStyle}>Rs. {c.fee}</td>
-                <td style={tdStyle}>{c.status}</td>
-                <td style={tdStyle}>
-                  <form action={deleteCourse.bind(null, c.id)}>
-                    <button type="submit" style={{ color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13 }}>
-                      Delete
-                    </button>
-                  </form>
-                </td>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, minWidth: 500 }}>
+            <thead>
+              <tr style={{ background: '#F1F5F9', textAlign: 'left' }}>
+                <th style={thStyle}>Title</th>
+                <th style={thStyle}>Instructor</th>
+                <th style={thStyle}>Fee</th>
+                <th style={thStyle}>Status</th>
+                <th style={thStyle}></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {courses?.map((c) => (
+                <tr key={c.id} style={{ borderTop: '1px solid var(--osc-border)' }}>
+                  <td style={tdStyle}>{c.title}</td>
+                  <td style={tdStyle}>{c.instructor}</td>
+                  <td style={tdStyle}>Rs. {c.fee}</td>
+                  <td style={tdStyle}>{c.status}</td>
+                  <td style={tdStyle}>
+                    <form action={deleteCourse.bind(null, c.id)}>
+                      <button type="submit" style={{ color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13 }}>
+                        Delete
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   )
