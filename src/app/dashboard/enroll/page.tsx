@@ -17,7 +17,7 @@ export default async function EnrollPage({
 
   const { data: myEnrollments } = await supabase.from('enrollments').select('batch_id').eq('student_id', user.id)
   const enrolledBatchIds = new Set(myEnrollments?.map((e) => e.batch_id))
-  const availableBatches = batches?.filter((b) => !enrolledBatchIds.has(b.id))
+  const availableBatches = batches?.filter((b) => !enrolledBatchIds.has(b.id)) ?? []
 
   const { data: myPayments } = await supabase
     .from('payments')
@@ -55,27 +55,34 @@ export default async function EnrollPage({
           </p>
         )}
 
-        <form action={submitPayment} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <select name="batch_id" required style={inputStyle}>
-            <option value="">Select Batch</option>
-            {availableBatches?.map((b: any) => (
-              <option key={b.id} value={b.id}>{b.courses?.title} — {b.batch_name} (Rs. {b.courses?.fee})</option>
-            ))}
-          </select>
-          <input name="amount" type="number" placeholder="Amount Paid (Rs.)" required style={inputStyle} />
-          <select name="method" required style={inputStyle}>
-            <option value="">Payment Method</option>
-            <option value="JazzCash">JazzCash</option>
-            <option value="EasyPaisa">EasyPaisa</option>
-            <option value="Bank Transfer">Bank Transfer</option>
-          </select>
-          <input name="receipt_url" placeholder="Transaction ID or receipt link (Google Drive, etc.)" required style={inputStyle} />
-          <button type="submit" style={{
-            background: 'var(--osc-blue)', color: 'white', padding: 12, borderRadius: 8, fontWeight: 700, border: 'none',
-          }}>
-            Submit Payment
-          </button>
-        </form>
+        {availableBatches.length === 0 ? (
+          <p style={{ color: 'var(--osc-gray)', fontSize: 14, lineHeight: 1.6 }}>
+            There is no batch open for enrollment right now. Either you are already enrolled in every available batch,
+            or new batches have not been announced yet. Please check back soon.
+          </p>
+        ) : (
+          <form action={submitPayment} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <select name="batch_id" required style={inputStyle}>
+              <option value="">Select Batch</option>
+              {availableBatches.map((b: any) => (
+                <option key={b.id} value={b.id}>{b.courses?.title} — {b.batch_name} (Rs. {b.courses?.fee})</option>
+              ))}
+            </select>
+            <input name="amount" type="number" placeholder="Amount Paid (Rs.)" required style={inputStyle} />
+            <select name="method" required style={inputStyle}>
+              <option value="">Payment Method</option>
+              <option value="JazzCash">JazzCash</option>
+              <option value="EasyPaisa">EasyPaisa</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+            </select>
+            <input name="receipt_url" placeholder="Transaction ID or receipt link (Google Drive, etc.)" required style={inputStyle} />
+            <button type="submit" style={{
+              background: 'var(--osc-blue)', color: 'white', padding: 12, borderRadius: 8, fontWeight: 700, border: 'none',
+            }}>
+              Submit Payment
+            </button>
+          </form>
+        )}
       </div>
 
       <h2 style={{ fontSize: 15, fontWeight: 700, marginBottom: 12 }}>My Payment History</h2>
