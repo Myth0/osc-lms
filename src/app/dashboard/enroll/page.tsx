@@ -2,7 +2,12 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { submitPayment } from '@/app/actions/enrollments'
 
-export default async function EnrollPage() {
+export default async function EnrollPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string; submitted?: string }>
+}) {
+  const params = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -38,6 +43,18 @@ export default async function EnrollPage() {
 
       <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 24, marginBottom: 32 }}>
         <h2 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16 }}>Submit Payment Proof</h2>
+
+        {params.error && (
+          <p style={{ color: '#DC2626', background: '#FEF2F2', padding: 10, borderRadius: 8, fontSize: 13, marginBottom: 16 }}>
+            {params.error}
+          </p>
+        )}
+        {params.submitted && (
+          <p style={{ color: '#16A34A', background: '#F0FDF4', padding: 10, borderRadius: 8, fontSize: 13, marginBottom: 16 }}>
+            Payment submitted. It is now pending verification, and you will be enrolled once the admin approves it.
+          </p>
+        )}
+
         <form action={submitPayment} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <select name="batch_id" required style={inputStyle}>
             <option value="">Select Batch</option>
@@ -52,7 +69,7 @@ export default async function EnrollPage() {
             <option value="EasyPaisa">EasyPaisa</option>
             <option value="Bank Transfer">Bank Transfer</option>
           </select>
-          <input name="receipt_url" placeholder="Receipt Screenshot Link (Google Drive, etc.)" required style={inputStyle} />
+          <input name="receipt_url" placeholder="Transaction ID or receipt link (Google Drive, etc.)" required style={inputStyle} />
           <button type="submit" style={{
             background: 'var(--osc-blue)', color: 'white', padding: 12, borderRadius: 8, fontWeight: 700, border: 'none',
           }}>

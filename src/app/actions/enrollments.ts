@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 
 export async function enrollStudent(formData: FormData) {
   const supabase = await createClient()
@@ -29,42 +30,46 @@ export async function unenrollStudent(enrollmentId: string, batch_id: string) {
   revalidatePath(`/admin/batches/${batch_id}`)
 }
 
+function failWith(message: string): never {
+  redirect('/dashboard/enroll?error=' + encodeURIComponent(message))
+}
+
 export async function submitPayment(formData: FormData) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (!user) return
+  if (!user) {
+    redirect('/login')
+  }
 
-  const batch_id = formData.get('batch_id') as string
+  const batch_id = (formData.get('batch_id') as string) || ''
   const amount = Number(formData.get('amount'))
-  const method = formData.get('method') as string
-  const receipt_url = formData.get('receipt_url') as string
+  const method = (formData.get('method') as string) || ''
+  const receipt = ((formData.get('receipt_url') as string) || '').trim()
 
-  // Basic validation - reject obviously bad input before it reaches the database
-  if (!batch_id || !method || !receipt_url) {
-    console.error('submitPayment: missing required field')
-    return
+  if (!batch_id || !method || !receipt) {
+    failWith('Please fill in every field.')
   }
   if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) {
-    console.error('submitPayment: invalid amount')
-    return
+    failWith('Please enter a valid amount.')
   }
-  if (!receipt_url.startsWith('http://') && !receipt_url.startsWith('https://')) {
-    console.error('submitPayment: receipt_url must be a valid link')
-    return
+  if (receipt.length < 4 || receipt.length > 500) {
+    failWith('Please enter your transaction ID or a receipt link.')
   }
 
-    const { error } = await supabase.from('payments').insert({
+  const { error } = await supabase.from('payments').insert({
     student_id: user.id,
     batch_id,
     amount,
     method,
-    receipt_url,
+    receipt_url: receipt,
   })
 
   if (error) {
     console.error('submitPayment insert error:', error.message)
+    failWith('We could not save your payment. Please try again, or contact OSC if it keeps happening.')
   }
 
   revalidatePath('/dashboard/enroll')
+  redirect('/dashboard/enroll?submitted=1')
 }
