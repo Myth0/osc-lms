@@ -117,6 +117,9 @@ export default async function DashboardPage() {
         <div>
           <h1 style={{ fontSize: 'clamp(20px, 5vw, 26px)', fontWeight: 800 }}>Welcome back, {profile?.full_name || user.email}</h1>
           <p style={{ color: 'var(--osc-gray)' }}>Here&apos;s what&apos;s happening in your courses.</p>
+                    <Link href="/dashboard/attendance" style={{ color: 'var(--osc-blue)', fontWeight: 600, fontSize: 14 }}>
+            View my attendance &rarr;
+          </Link>
         </div>
         <form action={logout}>
           <button type="submit" style={{ padding: '10px 18px', border: '1px solid var(--osc-border)', borderRadius: 8, background: 'white' }}>

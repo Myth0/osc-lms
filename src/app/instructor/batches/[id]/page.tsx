@@ -110,6 +110,12 @@ export default async function InstructorBatchDetailPage({
         {batch.courses?.title} — {batch.batch_name}
       </h1>
       <p style={{ color: 'var(--osc-gray)', marginBottom: 24 }}>{batch.schedule}</p>
+            <Link href={`/instructor/batches/${id}/attendance`} style={{
+        display: 'inline-block', marginBottom: 24, background: '#EFF6FF', color: 'var(--osc-blue)',
+        padding: '10px 18px', borderRadius: 8, fontWeight: 700, fontSize: 14,
+      }}>
+        Take / view attendance &rarr;
+      </Link>
 
       {/* ===== Live classes ===== */}
       <div style={cardStyle}>
