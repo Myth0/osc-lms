@@ -14,17 +14,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   const navItems = [
-  { href: '/admin', label: 'Dashboard' },
-  { href: '/admin/students', label: 'Students' },
-  { href: '/admin/instructors', label: 'Instructors' },
-  { href: '/admin/courses', label: 'Courses' },
-  { href: '/admin/batches', label: 'Batches' },
-  { href: '/admin/settings', label: 'Settings' },
-  { href: '/admin/payments', label: 'Payments' },
-]
+    { href: '/admin', label: 'Dashboard' },
+    { href: '/admin/students', label: 'Students' },
+    { href: '/admin/instructors', label: 'Instructors' },
+    { href: '/admin/courses', label: 'Courses' },
+    { href: '/admin/batches', label: 'Batches' },
+    { href: '/admin/payments', label: 'Payments' },
+    { href: '/admin/audit', label: 'Audit Log' },
+    { href: '/admin/settings', label: 'Settings' },
+  ]
 
   return (
-        <div className="app-shell" style={{ display: 'flex', minHeight: '100vh' }}>
+    <div className="app-shell" style={{ display: 'flex', minHeight: '100vh' }}>
       <aside className="app-sidebar" style={{
         width: 240,
         background: 'var(--osc-blue-dark)',
@@ -38,7 +39,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           OSC Admin
         </div>
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    {navItems.map((item) => (
+          {navItems.map((item) => (
             <Link key={item.href} href={item.href} className="nav-link-sidebar" style={{
               padding: '10px 12px',
               color: '#DBEAFE',
@@ -49,7 +50,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </Link>
           ))}
         </nav>
-                <form action={logout} className="sidebar-logout" style={{ marginTop: 32, paddingLeft: 8 }}>
+        <form action={logout} className="sidebar-logout" style={{ marginTop: 32, paddingLeft: 8 }}>
           <button type="submit" style={{ background: 'none', border: 'none', color: '#DBEAFE', cursor: 'pointer', fontSize: 14 }}>
             Logout
           </button>

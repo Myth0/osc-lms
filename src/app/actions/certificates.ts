@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { logAudit } from '@/lib/audit'
 
 function generateCertificateCode(courseTitle: string) {
   const initials = courseTitle
@@ -23,9 +24,19 @@ export async function issueCertificate(batchId: string, studentId: string, formD
 
   if (!student || !batch) return
 
+  // Never issue a second valid certificate for the same student and batch
+  const { data: existing } = await supabase
+    .from('certificates')
+    .select('id')
+    .eq('student_id', studentId)
+    .eq('batch_id', batchId)
+    .eq('status', 'valid')
+    .limit(1)
+  if (existing && existing.length > 0) return
+
   const code = generateCertificateCode(batch.courses?.title || 'OSC')
 
-  const { error } = await supabase.from('certificates').insert({
+  const { data: created, error } = await supabase.from('certificates').insert({
     certificate_code: code,
     student_name: student.full_name || 'Student',
     course_title: batch.courses?.title || 'Course',
@@ -33,10 +44,11 @@ export async function issueCertificate(batchId: string, studentId: string, formD
     status: 'valid',
     student_id: studentId,
     batch_id: batchId,
-  })
+  }).select('id').single()
 
-    if (error) {
+  if (error) {
     console.error('issueCertificate error:', error.message)
+    return
   }
 
   await supabase.from('notifications').insert({
@@ -46,11 +58,38 @@ export async function issueCertificate(batchId: string, studentId: string, formD
     link: '/dashboard',
   })
 
+  await logAudit('certificate.issued', 'certificate', created?.id, {
+    certificate_code: code,
+    student_id: studentId,
+    batch_id: batchId,
+  })
+
   revalidatePath(`/admin/batches/${batchId}`)
 }
 
 export async function revokeCertificate(certId: string, batchId: string) {
   const supabase = await createClient()
-  await supabase.from('certificates').update({ status: 'revoked' }).eq('id', certId)
+
+  const { data: cert } = await supabase
+    .from('certificates')
+    .select('certificate_code, student_id, status')
+    .eq('id', certId)
+    .single()
+
+  if (!cert || cert.status !== 'valid') return
+
+  const { error } = await supabase.from('certificates').update({ status: 'revoked' }).eq('id', certId)
+
+  if (error) {
+    console.error('revokeCertificate error:', error.message)
+    return
+  }
+
+  await logAudit('certificate.revoked', 'certificate', certId, {
+    certificate_code: cert.certificate_code,
+    student_id: cert.student_id,
+    batch_id: batchId,
+  })
+
   revalidatePath(`/admin/batches/${batchId}`)
 }
