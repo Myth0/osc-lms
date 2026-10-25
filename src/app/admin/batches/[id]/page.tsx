@@ -4,6 +4,10 @@ import { assignInstructorToBatch } from '@/app/actions/batches'
 import { issueCertificate, revokeCertificate } from '@/app/actions/certificates'
 import Link from 'next/link'
 
+// Minimum attendance (in percent) for a student to be suggested for a certificate.
+// Change this number to change the rule.
+const MIN_ATTENDANCE_PERCENT = 75
+
 export default async function BatchDetailPage({
   params,
 }: {
@@ -29,7 +33,8 @@ export default async function BatchDetailPage({
     .eq('role', 'instructor')
   const assignInstructor = assignInstructorToBatch.bind(null, id)
 
-  // Certificate suggestion logic: student has a verified payment AND the batch end date has passed
+  // Certificate suggestion logic:
+  // verified payment + batch end date passed + attendance at or above the minimum
   const { data: verifiedPayments } = await supabase
     .from('payments')
     .select('student_id')
@@ -37,6 +42,20 @@ export default async function BatchDetailPage({
     .eq('status', 'verified')
   const paidStudentIds = new Set(verifiedPayments?.map((p) => p.student_id))
   const batchEnded = batch?.end_date ? new Date(batch.end_date) < new Date() : false
+
+  // Attendance for this batch
+  const { data: attendanceRecords } = await supabase
+    .from('attendance')
+    .select('student_id, live_class_id, status')
+    .eq('batch_id', id)
+  const markedClassIds = new Set(attendanceRecords?.map((r) => r.live_class_id))
+  const totalMarked = markedClassIds.size
+
+  function attendanceFor(studentId: string) {
+    const present = attendanceRecords?.filter((r) => r.student_id === studentId && r.status === 'present').length ?? 0
+    const pct = totalMarked > 0 ? Math.round((present / totalMarked) * 100) : 0
+    return { present, pct }
+  }
 
   const { data: existingCerts } = await supabase
     .from('certificates')
@@ -110,12 +129,15 @@ export default async function BatchDetailPage({
       <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 24, marginBottom: 32 }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>Certificates</h2>
         <p style={{ color: 'var(--osc-gray)', fontSize: 13, marginBottom: 16 }}>
-          Suggested = paid &amp; batch end date has passed. You approve every certificate before it&apos;s issued.
+          Suggested = payment verified, batch end date passed, and attendance of at least {MIN_ATTENDANCE_PERCENT}%.
+          You approve every certificate before it&apos;s issued, and you can issue one manually at any time.
         </p>
         {enrolledWithNames?.map((e) => {
           const isPaid = paidStudentIds.has(e.student_id)
           const isCertified = certifiedStudentIds.has(e.student_id)
-          const suggested = isPaid && batchEnded && !isCertified
+          const att = attendanceFor(e.student_id)
+          const meetsAttendance = totalMarked > 0 && att.pct >= MIN_ATTENDANCE_PERCENT
+          const suggested = isPaid && batchEnded && meetsAttendance && !isCertified
 
           return (
             <div key={e.id} style={{
@@ -134,6 +156,10 @@ export default async function BatchDetailPage({
                     ISSUED
                   </span>
                 )}
+                <p style={{ color: 'var(--osc-gray)', fontSize: 12, marginTop: 2 }}>
+                  Payment: {isPaid ? 'verified' : 'not verified'} &middot;{' '}
+                  Attendance: {totalMarked > 0 ? `${att.pct}% (${att.present}/${totalMarked})` : 'none recorded'}
+                </p>
               </div>
               {!isCertified && (
                 <form action={issueCertificate.bind(null, id, e.student_id)}>
