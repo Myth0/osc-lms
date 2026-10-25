@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { logAudit } from '@/lib/audit'
+import { emailBatchStudents } from '@/lib/notify'
 
 function generateCertificateCode(courseTitle: string) {
   const initials = courseTitle
@@ -57,6 +58,22 @@ export async function issueCertificate(batchId: string, studentId: string, formD
     message: `Your certificate for ${batch.courses?.title} is ready.`,
     link: '/dashboard',
   })
+
+  await emailBatchStudents(
+    batchId,
+    {
+      subject: `Your certificate for ${batch.courses?.title} is ready`,
+      heading: 'Congratulations! Your certificate is ready',
+      paragraphs: [
+        `Your certificate for ${batch.courses?.title} has been issued.`,
+        `Certificate ID: ${code}`,
+        'Anyone can confirm it is genuine on the Verify Certificate page.',
+      ],
+      buttonLabel: 'View on dashboard',
+      buttonPath: '/dashboard',
+    },
+    studentId
+  )
 
   await logAudit('certificate.issued', 'certificate', created?.id, {
     certificate_code: code,

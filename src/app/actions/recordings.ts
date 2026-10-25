@@ -2,13 +2,14 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { emailBatchStudents } from '@/lib/notify'
 
 export async function createRecording(batchId: string, formData: FormData) {
   const supabase = await createClient()
 
   const title = formData.get('title') as string
 
-  await supabase.from('recordings').insert({
+  const { error } = await supabase.from('recordings').insert({
     batch_id: batchId,
     title,
     video_url: formData.get('video_url') as string,
@@ -16,8 +17,13 @@ export async function createRecording(batchId: string, formData: FormData) {
     recorded_date: formData.get('recorded_date') as string,
   })
 
+  if (error) {
+    console.error('createRecording error:', error.message)
+    return
+  }
+
   const { data: enrolled } = await supabase.from('enrollments').select('student_id').eq('batch_id', batchId)
-    if (enrolled && enrolled.length > 0) {
+  if (enrolled && enrolled.length > 0) {
     const { error: notifError } = await supabase.from('notifications').insert(
       enrolled.map((e) => ({
         user_id: e.student_id,
@@ -28,6 +34,14 @@ export async function createRecording(batchId: string, formData: FormData) {
     )
     if (notifError) console.error('notification insert error:', notifError.message)
   }
+
+  await emailBatchStudents(batchId, {
+    subject: `New recording: ${title}`,
+    heading: 'A new class recording is available',
+    paragraphs: [title, 'You can watch it any time from your dashboard.'],
+    buttonLabel: 'Open dashboard',
+    buttonPath: '/dashboard',
+  })
 
   revalidatePath(`/instructor/batches/${batchId}`)
   revalidatePath(`/admin/batches/${batchId}`)

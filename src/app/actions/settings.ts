@@ -2,7 +2,10 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import { logAudit } from '@/lib/audit'
+import { getProfile } from '@/lib/supabase/getProfile'
+import { sendEmail } from '@/lib/email'
 
 export async function updatePaymentSettings(formData: FormData) {
   const supabase = await createClient()
@@ -28,4 +31,27 @@ export async function updatePaymentSettings(formData: FormData) {
   }
 
   revalidatePath('/admin/settings')
+}
+
+// Sends one test email to the logged-in admin so the email setup can be checked
+export async function sendTestEmail() {
+  const profile = await getProfile()
+
+  if (!profile || profile.role !== 'admin' || !profile.email) {
+    redirect('/admin/settings?email=failed')
+  }
+
+  const result = await sendEmail({
+    to: [profile.email],
+    subject: 'OSC test email',
+    heading: 'Email is working',
+    paragraphs: [
+      'This is a test message from your OSC LMS.',
+      'If you can read this, students will receive notifications the same way.',
+    ],
+    buttonLabel: 'Open dashboard',
+    buttonPath: '/dashboard',
+  })
+
+  redirect(result.ok ? '/admin/settings?email=sent' : '/admin/settings?email=failed')
 }

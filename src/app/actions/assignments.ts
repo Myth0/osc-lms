@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { emailBatchStudents } from '@/lib/notify'
 
 export async function createAssignment(batchId: string, formData: FormData) {
   const supabase = await createClient()
@@ -17,11 +18,14 @@ export async function createAssignment(batchId: string, formData: FormData) {
     max_marks: Number(formData.get('max_marks')) || 100,
   })
 
-  if (error) console.error('createAssignment error:', error.message)
+  if (error) {
+    console.error('createAssignment error:', error.message)
+    return
+  }
 
   const { data: enrolled } = await supabase.from('enrollments').select('student_id').eq('batch_id', batchId)
   if (enrolled && enrolled.length > 0) {
-    await supabase.from('notifications').insert(
+    const { error: notifError } = await supabase.from('notifications').insert(
       enrolled.map((e) => ({
         user_id: e.student_id,
         title: 'New Assignment Posted',
@@ -29,7 +33,16 @@ export async function createAssignment(batchId: string, formData: FormData) {
         link: '/dashboard',
       }))
     )
+    if (notifError) console.error('notification insert error:', notifError.message)
   }
+
+  await emailBatchStudents(batchId, {
+    subject: `New assignment: ${title}`,
+    heading: 'A new assignment has been posted',
+    paragraphs: [title, 'Open your dashboard to read the instructions and see the deadline.'],
+    buttonLabel: 'Open dashboard',
+    buttonPath: '/dashboard',
+  })
 
   revalidatePath(`/instructor/batches/${batchId}`)
   revalidatePath(`/admin/batches/${batchId}`)
@@ -77,9 +90,17 @@ export async function gradeSubmission(submissionId: string, batchId: string, for
     graded_at: new Date().toISOString(),
   }).eq('id', submissionId)
 
-  if (error) console.error('gradeSubmission error:', error.message)
+  if (error) {
+    console.error('gradeSubmission error:', error.message)
+    return
+  }
 
-  const { data: submission } = await supabase.from('submissions').select('student_id').eq('id', submissionId).single()
+  const { data: submission } = await supabase
+    .from('submissions')
+    .select('student_id')
+    .eq('id', submissionId)
+    .single()
+
   if (submission) {
     await supabase.from('notifications').insert({
       user_id: submission.student_id,
@@ -87,6 +108,21 @@ export async function gradeSubmission(submissionId: string, batchId: string, for
       message: `You received ${marks} marks.`,
       link: '/dashboard',
     })
+
+    const paragraphs = [`You received ${marks} marks.`]
+    if (feedback) paragraphs.push(`Instructor feedback: ${feedback}`)
+
+    await emailBatchStudents(
+      batchId,
+      {
+        subject: 'Your assignment has been graded',
+        heading: 'Your assignment has been graded',
+        paragraphs,
+        buttonLabel: 'View on dashboard',
+        buttonPath: '/dashboard',
+      },
+      submission.student_id
+    )
   }
 
   revalidatePath(`/instructor/batches/${batchId}`)

@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { logAudit } from '@/lib/audit'
+import { emailBatchStudents } from '@/lib/notify'
 
 export async function verifyPayment(paymentId: string, formData: FormData) {
   const supabase = await createClient()
@@ -49,6 +50,21 @@ export async function verifyPayment(paymentId: string, formData: FormData) {
     message: 'Your payment has been verified. You are now enrolled!',
     link: '/dashboard',
   })
+
+  await emailBatchStudents(
+    finalBatchId,
+    {
+      subject: 'Payment verified. Welcome to OSC!',
+      heading: 'Your payment has been verified',
+      paragraphs: [
+        'Thank you. Your enrollment is confirmed.',
+        'Your live classes, recordings, assignments and quizzes are now available on your dashboard.',
+      ],
+      buttonLabel: 'Go to my dashboard',
+      buttonPath: '/dashboard',
+    },
+    payment.student_id
+  )
 
   await logAudit('payment.verified', 'payment', paymentId, {
     student_id: payment.student_id,
