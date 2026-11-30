@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { submitPayment } from '@/app/actions/enrollments'
+import type { BatchRef, PaymentRow } from '@/lib/db-types'
 
 export default async function EnrollPage({
   searchParams,
@@ -64,7 +65,7 @@ export default async function EnrollPage({
           <form action={submitPayment} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <select name="batch_id" required style={inputStyle}>
               <option value="">Select Batch</option>
-              {availableBatches.map((b: any) => (
+              {availableBatches.map((b: BatchRef) => (
                 <option key={b.id} value={b.id}>{b.courses?.title} — {b.batch_name} (Rs. {b.courses?.fee})</option>
               ))}
             </select>
@@ -87,14 +88,14 @@ export default async function EnrollPage({
 
       <h2 style={{ fontSize: 15, fontWeight: 700, marginBottom: 12 }}>My Payment History</h2>
       <div style={{ display: 'grid', gap: 10 }}>
-        {myPayments?.map((p: any) => (
+        {myPayments?.map((p: PaymentRow) => (
           <div key={p.id} style={{
             background: 'white', border: '1px solid var(--osc-border)', borderRadius: 10, padding: 16,
             display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8,
           }}>
             <div>
               <p style={{ fontWeight: 600, fontSize: 14 }}>{p.batches?.batch_name} &middot; Rs. {p.amount}</p>
-              <p style={{ color: 'var(--osc-gray)', fontSize: 13 }}>{p.method} &middot; {new Date(p.submitted_at).toLocaleDateString()}</p>
+              <p style={{ color: 'var(--osc-gray)', fontSize: 13 }}>{p.method} &middot; {p.submitted_at ? new Date(p.submitted_at).toLocaleDateString() : ''}</p>
             </div>
             <span style={{
               fontSize: 12, fontWeight: 700, padding: '4px 12px', borderRadius: 999,

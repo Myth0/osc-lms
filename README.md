@@ -6,6 +6,10 @@ Students enroll in batches, attend live classes, submit assignments, take quizze
 
 **Live demo:** https://osc-lms.vercel.app
 
+## Screenshots
+
+![OSC LMS homepage — hero, Why Learn With OSC, and Get Started](docs/homepage.png)
+
 ## Features
 
 ### 👨‍🎓 Students
@@ -113,13 +117,16 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### 4. Build and lint
+### 4. Lint, test and build
 
 ```bash
 npm run lint
+npm test
 npm run build
 npm start
 ```
+
+Tests use [Vitest](https://vitest.dev/) and cover the email helpers in `src/lib/email.ts` (HTML escaping, email rendering, recipient batching). They need no Supabase connection or network.
 
 ## Deploy on Vercel
 

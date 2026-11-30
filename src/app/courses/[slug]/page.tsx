@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
-import { createClient as createServerClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 
 export default async function CourseDetailsPage({

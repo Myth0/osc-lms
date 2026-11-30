@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
+import type { BatchRef } from '@/lib/db-types'
+import { asRows } from '@/lib/db-types'
 
 const FILTERS = ['payment', 'certificate', 'batch', 'enrollment', 'course', 'user', 'settings']
 
@@ -25,13 +27,14 @@ export default async function AdminAuditPage({
 
   // Turn ids into readable names (people, batches, courses)
   const { data: profiles } = await supabase.from('profiles').select('id, full_name')
-  const { data: batches } = await supabase.from('batches').select('id, batch_name, courses(title)')
+  const { data: rawBatches } = await supabase.from('batches').select('id, batch_name, courses(title)')
+  const batches = asRows<BatchRef>(rawBatches)
   const { data: courses } = await supabase.from('courses').select('id, title')
 
   const labelMap = new Map<string, string>()
   profiles?.forEach((p) => labelMap.set(p.id, p.full_name || 'Unnamed user'))
   courses?.forEach((c) => labelMap.set(c.id, c.title))
-  batches?.forEach((b: any) => labelMap.set(b.id, `${b.courses?.title ?? 'Course'} — ${b.batch_name}`))
+  batches?.forEach((b: BatchRef) => labelMap.set(b.id, `${b.courses?.title ?? 'Course'} — ${b.batch_name}`))
 
   function renderDetails(details: Record<string, unknown> | null) {
     return Object.entries(details || {})

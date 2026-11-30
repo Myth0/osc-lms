@@ -1,16 +1,19 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import type { AttendanceRow, EnrollmentRow } from '@/lib/db-types'
+import { asRows } from '@/lib/db-types'
 
 export default async function StudentAttendancePage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: enrollments } = await supabase
+  const { data: rawEnrollments } = await supabase
     .from('enrollments')
     .select('id, batches(id, batch_name, courses(title))')
     .eq('student_id', user.id)
+  const enrollments = asRows<EnrollmentRow>(rawEnrollments)
 
   // The database only returns this student's own rows
   const { data: records } = await supabase
@@ -24,9 +27,9 @@ export default async function StudentAttendancePage() {
       <Link href="/dashboard" style={{ color: 'var(--osc-blue)', fontSize: 14 }}>&larr; Back to dashboard</Link>
       <h1 style={{ fontSize: 'clamp(20px, 5vw, 26px)', fontWeight: 800, margin: '12px 0 24px' }}>My Attendance</h1>
 
-      {enrollments?.map((e: any) => {
-        const batchRecords = records?.filter((r: any) => r.batch_id === e.batches?.id) ?? []
-        const present = batchRecords.filter((r: any) => r.status === 'present').length
+      {enrollments?.map((e: EnrollmentRow) => {
+        const batchRecords = records?.filter((r: AttendanceRow) => r.batch_id === e.batches?.id) ?? []
+        const present = batchRecords.filter((r: AttendanceRow) => r.status === 'present').length
         const total = batchRecords.length
         const pct = total > 0 ? Math.round((present / total) * 100) : 0
 
@@ -48,7 +51,7 @@ export default async function StudentAttendancePage() {
                   <div style={{ width: `${pct}%`, height: '100%', background: 'var(--osc-blue)', borderRadius: 999 }} />
                 </div>
 
-                {batchRecords.map((r: any) => (
+                {batchRecords.map((r: AttendanceRow) => (
                   <div key={r.id} style={{
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8,
                     padding: '10px 0', borderTop: '1px solid var(--osc-border)',

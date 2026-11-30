@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { createBatch, deleteBatch } from '@/app/actions/batches'
+import type { BatchRef } from '@/lib/db-types'
 
 export default async function AdminBatchesPage() {
   const supabase = await createClient()
@@ -52,7 +53,7 @@ export default async function AdminBatchesPage() {
               </tr>
             </thead>
             <tbody>
-              {batches?.map((b: any) => (
+              {batches?.map((b: BatchRef) => (
                 <tr key={b.id} style={{ borderTop: '1px solid var(--osc-border)' }}>
                   <td style={tdStyle}>{b.courses?.title}</td>
                   <td style={tdStyle}>

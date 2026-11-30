@@ -13,7 +13,7 @@ export type EmailContent = {
   buttonPath?: string
 }
 
-function escapeHtml(value: string) {
+export function escapeHtml(value: string) {
   return value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -22,7 +22,7 @@ function escapeHtml(value: string) {
     .replace(/'/g, '&#39;')
 }
 
-function renderHtml(content: EmailContent) {
+export function renderHtml(content: EmailContent) {
   const paragraphs = content.paragraphs
     .map((p) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#0F172A;">${escapeHtml(p)}</p>`)
     .join('')
@@ -52,7 +52,7 @@ function renderHtml(content: EmailContent) {
 </html>`
 }
 
-function renderText(content: EmailContent) {
+export function renderText(content: EmailContent) {
   const lines = [content.heading, '', ...content.paragraphs]
   if (content.buttonLabel && content.buttonPath) {
     lines.push('', `${content.buttonLabel}: ${SITE_URL}${content.buttonPath}`)

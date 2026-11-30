@@ -5,6 +5,8 @@ import { getProfile } from '@/lib/supabase/getProfile'
 import { submitAssignment } from '@/app/actions/assignments'
 import { markRecordingWatched } from '@/app/actions/progress'
 import Link from 'next/link'
+import type { AssignmentRow, EnrollmentRow, LiveClassRow, QuizRow, RecordingRow } from '@/lib/db-types'
+import { asRows } from '@/lib/db-types'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -23,12 +25,13 @@ export default async function DashboardPage() {
     redirect('/instructor')
   }
 
-  const { data: enrollments } = await supabase
+  const { data: rawEnrollments } = await supabase
     .from('enrollments')
     .select('id, batches(id, batch_name, instructor, schedule, courses(title))')
     .eq('student_id', user.id)
+  const enrollments = asRows<EnrollmentRow>(rawEnrollments)
 
-  const batchIds = enrollments?.map((e: any) => e.batches?.id).filter(Boolean) ?? []
+  const batchIds = enrollments?.map((e: EnrollmentRow) => e.batches?.id).filter(Boolean) ?? []
 
   const { data: liveClasses } = batchIds.length > 0
     ? await supabase
@@ -86,15 +89,15 @@ export default async function DashboardPage() {
   const mySubmittedIds = new Set(mySubmissions?.map((s) => s.assignment_id))
   const myAttemptedQuizIds = new Set(myAttempts?.map((a) => a.quiz_id))
 
-  function calcBatchProgress(batchId: string) {
-    const totalRecordings = allRecordings?.filter((r: any) => r.batch_id === batchId).length ?? 0
-    const watchedCount = allRecordings?.filter((r: any) => r.batch_id === batchId && watchedIds.has(r.id)).length ?? 0
+  function calcBatchProgress(batchId: string | undefined) {
+    const totalRecordings = allRecordings?.filter((r: RecordingRow) => r.batch_id === batchId).length ?? 0
+    const watchedCount = allRecordings?.filter((r: RecordingRow) => r.batch_id === batchId && watchedIds.has(r.id)).length ?? 0
 
-    const batchAssignments = assignments?.filter((a: any) => a.batch_id === batchId) ?? []
-    const submittedCount = batchAssignments.filter((a: any) => mySubmittedIds.has(a.id)).length
+    const batchAssignments = assignments?.filter((a: AssignmentRow) => a.batch_id === batchId) ?? []
+    const submittedCount = batchAssignments.filter((a: AssignmentRow) => mySubmittedIds.has(a.id)).length
 
-    const batchQuizzes = quizzes?.filter((q: any) => q.batch_id === batchId) ?? []
-    const attemptedCount = batchQuizzes.filter((q: any) => myAttemptedQuizIds.has(q.id)).length
+    const batchQuizzes = quizzes?.filter((q: QuizRow) => q.batch_id === batchId) ?? []
+    const attemptedCount = batchQuizzes.filter((q: QuizRow) => myAttemptedQuizIds.has(q.id)).length
 
     const parts: number[] = []
     if (totalRecordings > 0) parts.push((watchedCount / totalRecordings) * 100)
@@ -130,7 +133,7 @@ export default async function DashboardPage() {
 
       <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Upcoming Live Classes</h2>
       <div style={{ display: 'grid', gap: 12, marginBottom: 40 }}>
-        {liveClasses?.map((c: any) => (
+        {liveClasses?.map((c: LiveClassRow) => (
           <div key={c.id} style={rowCardStyle}>
             <div style={{ minWidth: 0 }}>
               <p style={{ fontWeight: 700 }}>{c.title}</p>
@@ -138,7 +141,7 @@ export default async function DashboardPage() {
                 {c.batches?.batch_name} &middot; {c.class_date} &middot; {c.start_time}
               </p>
             </div>
-            <a href={c.meet_url} target="_blank" rel="noopener noreferrer" style={primaryBtnStyle}>
+            <a href={c.meet_url ?? undefined} target="_blank" rel="noopener noreferrer" style={primaryBtnStyle}>
               Join Google Meet
             </a>
           </div>
@@ -150,7 +153,7 @@ export default async function DashboardPage() {
 
       <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Recent Recordings</h2>
       <div style={{ display: 'grid', gap: 12, marginBottom: 40 }}>
-        {recordings?.map((r: any) => {
+        {recordings?.map((r: RecordingRow) => {
           const watched = watchedIds.has(r.id)
           const markWatched = markRecordingWatched.bind(null, r.id)
           return (
@@ -171,7 +174,7 @@ export default async function DashboardPage() {
                     </button>
                   </form>
                 )}
-                <a href={r.video_url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--osc-blue)', fontWeight: 700, fontSize: 14 }}>
+                <a href={r.video_url ?? undefined} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--osc-blue)', fontWeight: 700, fontSize: 14 }}>
                   ▶ Watch
                 </a>
               </div>
@@ -185,7 +188,7 @@ export default async function DashboardPage() {
 
       <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>My Batches</h2>
       <div style={{ display: 'grid', gap: 16, marginBottom: 24 }}>
-        {enrollments?.map((e: any) => {
+        {enrollments?.map((e: EnrollmentRow) => {
           const progress = calcBatchProgress(e.batches?.id)
           return (
             <div key={e.id} style={{
@@ -230,14 +233,14 @@ export default async function DashboardPage() {
       {(!enrollments || enrollments.length === 0) && (
         <div style={{ background: 'white', border: '1px solid var(--osc-border)', borderRadius: 12, padding: 40, textAlign: 'center' }}>
           <p style={{ color: 'var(--osc-gray)' }}>
-            You&apos;re not enrolled in any batch yet. Browse our <a href="/courses" style={{ color: 'var(--osc-blue)', fontWeight: 600 }}>courses</a> to get started.
+            You&apos;re not enrolled in any batch yet. Browse our <Link href="/courses" style={{ color: 'var(--osc-blue)', fontWeight: 600 }}>courses</Link> to get started.
           </p>
         </div>
       )}
 
       <h2 style={{ fontSize: 18, fontWeight: 700, margin: '40px 0 16px' }}>Assignments</h2>
       <div style={{ display: 'grid', gap: 12, marginBottom: 24 }}>
-        {assignments?.map((a: any) => {
+        {assignments?.map((a: AssignmentRow) => {
           const mySub = submissionMap.get(a.id)
           const isPastDeadline = new Date(a.deadline) < new Date()
           return (
@@ -289,7 +292,7 @@ export default async function DashboardPage() {
 
       <h2 style={{ fontSize: 18, fontWeight: 700, margin: '40px 0 16px' }}>Quizzes</h2>
       <div style={{ display: 'grid', gap: 12, marginBottom: 24 }}>
-        {quizzes?.map((q: any) => {
+        {quizzes?.map((q: QuizRow) => {
           const attempts = myAttempts?.filter((a) => a.quiz_id === q.id) ?? []
           const attemptsUsed = attempts.length
           const bestAttempt = [...attempts].sort((a, b) => b.score - a.score)[0]

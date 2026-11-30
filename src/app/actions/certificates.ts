@@ -17,7 +17,7 @@ function generateCertificateCode(courseTitle: string) {
   return `OSC-${initials}-${year}-${random}`
 }
 
-export async function issueCertificate(batchId: string, studentId: string, formData: FormData) {
+export async function issueCertificate(batchId: string, studentId: string) {
   const supabase = await createClient()
 
   const { data: student } = await supabase.from('profiles').select('full_name').eq('id', studentId).single()

@@ -1,13 +1,16 @@
 import { createClient } from '@/lib/supabase/server'
 import { verifyPayment, rejectPayment } from '@/app/actions/payments'
+import type { BatchRef, PaymentRow } from '@/lib/db-types'
+import { asRows } from '@/lib/db-types'
 
 export default async function AdminPaymentsPage() {
   const supabase = await createClient()
 
-  const { data: allBatches } = await supabase
+  const { data: rawBatches } = await supabase
     .from('batches')
     .select('id, batch_name, courses(title)')
     .eq('status', 'active')
+  const allBatches = asRows<BatchRef>(rawBatches)
 
   const { data: payments } = await supabase
     .from('payments')
@@ -36,14 +39,14 @@ export default async function AdminPaymentsPage() {
               </tr>
             </thead>
             <tbody>
-              {payments?.map((p: any) => (
+              {payments?.map((p: PaymentRow) => (
                 <tr key={p.id} style={{ borderTop: '1px solid var(--osc-border)' }}>
                   <td style={tdStyle}>{nameMap.get(p.student_id) || p.student_id}</td>
                   <td style={tdStyle}>{p.batches?.courses?.title} — {p.batches?.batch_name}</td>
                   <td style={tdStyle}>Rs. {p.amount}</td>
                   <td style={tdStyle}>{p.method}</td>
                   <td style={tdStyle}>
-                    <a href={p.receipt_url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--osc-blue)' }}>View</a>
+                    <a href={p.receipt_url ?? undefined} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--osc-blue)' }}>View</a>
                   </td>
                   <td style={tdStyle}>
                     <span style={{
@@ -58,8 +61,8 @@ export default async function AdminPaymentsPage() {
                     {p.status === 'pending' && (
                       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                         <form action={verifyPayment.bind(null, p.id)} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                          <select name="batch_id" defaultValue={p.batch_id} style={{ padding: 6, border: '1px solid var(--osc-border)', borderRadius: 6, fontSize: 12 }}>
-                            {allBatches?.map((b: any) => (
+                          <select name="batch_id" defaultValue={p.batch_id ?? ''} style={{ padding: 6, border: '1px solid var(--osc-border)', borderRadius: 6, fontSize: 12 }}>
+                            {allBatches?.map((b: BatchRef) => (
                               <option key={b.id} value={b.id}>{b.courses?.title} — {b.batch_name}</option>
                             ))}
                           </select>

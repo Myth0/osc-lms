@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
+import type { BatchRef } from '@/lib/db-types'
 
 export default async function InstructorHomePage() {
   const supabase = await createClient()
@@ -17,7 +18,7 @@ export default async function InstructorHomePage() {
       <h1 style={{ fontSize: 26, fontWeight: 800, marginBottom: 24 }}>My Batches</h1>
 
       <div style={{ display: 'grid', gap: 16 }}>
-        {batches?.map((b: any) => (
+        {batches?.map((b: BatchRef) => (
           <Link
             key={b.id}
             href={`/instructor/batches/${b.id}`}
