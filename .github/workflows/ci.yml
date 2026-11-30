@@ -16,12 +16,12 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-     
+      # Lint is blocking: the codebase is now lint-clean (the old
+      # `any` types were replaced with real types in src/lib/db-types.ts).
       - run: npm run lint
-        continue-on-error: true
+      - run: npm test
       # Build needs the public env vars to exist (real values are NOT
       # needed for a build check — placeholders are enough).
-      # Verified locally: build passes with these placeholders.
       - run: npm run build
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
